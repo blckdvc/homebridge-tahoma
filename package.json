@@ -1,17 +1,17 @@
 {
   "name": "homebridge-tahoma",
-  "displayName": "Homebridge TaHoma",
+  "displayName": "Homebridge TaHoma (blckdvc fork)",
   "type": "module",
   "version": "2.2.64",
-  "description": "Sample Platform plugin for TaHoma and Cozytouch services (Somfy,Atlantic,Thermor,Sauter): https://github.com/dubocr/homebridge-tahoma",
+  "description": "Sample Platform plugin for TaHoma and Cozytouch services (Somfy,Atlantic,Thermor,Sauter): https://github.com/blckdvc/homebridge-tahoma",
   "author": "Romain DUBOC <dubocr@gmail.com>",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dubocr/homebridge-tahoma.git"
+    "url": "https://github.com/blckdvc/homebridge-tahoma.git"
   },
   "bugs": {
-    "url": "https://github.com/dubocr/homebridge-tahoma/issues"
+    "url": "https://github.com/blckdvc/homebridge-tahoma/issues"
   },
   "engines": {
     "node": "^22.10.0 || ^24.0.0 || ^26.0.0",
@@ -33,7 +33,7 @@
     "somfy",
     "connexoon"
   ],
-  "homepage": "https://github.com/dubocr/homebridge-tahoma#readme",
+  "homepage": "https://github.com/blckdvc/homebridge-tahoma#readme",
   "dependencies": {
     "moment": "^2.30.1",
     "overkiz-client": "^1.0.23"
