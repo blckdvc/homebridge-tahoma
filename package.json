@@ -1,9 +1,9 @@
 {
-  "name": "homebridge-tahoma",
+  "name": "@blckdvc/homebridge-tahoma",
   "displayName": "Homebridge TaHoma (blckdvc fork)",
   "type": "module",
-  "version": "2.2.64",
-  "description": "Sample Platform plugin for TaHoma and Cozytouch services (Somfy,Atlantic,Thermor,Sauter): https://github.com/blckdvc/homebridge-tahoma",
+  "version": "2.3.0",
+  "description": "Homebridge 2 ready fork of homebridge-tahoma for TaHoma and Cozytouch services (Somfy, Atlantic, Thermor, Sauter)",
   "author": "Romain DUBOC <dubocr@gmail.com>",
   "license": "Apache-2.0",
   "repository": {
@@ -23,7 +23,7 @@
     "watch": "npm run build && npm link && nodemon",
     "clean": "rimraf ./dist",
     "build": "rimraf ./dist && tsc",
-    "prepublishOnly": "npm run lint && npm run build && npm version patch --m 'Release %s'",
+    "prepublishOnly": "npm run lint && npm run build",
     "postpublish": "npm run clean"
   },
   "keywords": [
@@ -54,5 +54,11 @@
   },
   "allowScripts": {
     "fsevents@2.3.3": true
-  }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "contributors": [
+    "blckdvc (https://github.com/blckdvc)"
+  ]
 }

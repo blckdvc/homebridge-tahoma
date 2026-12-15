@@ -1,4 +1,15 @@
-# Overkiz (Somfy) - Homebridge-TaHoma
+# Overkiz (Somfy) - Homebridge-TaHoma (blckdvc fork)
+
+> **This is a fork** of [dubocr/homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) by Romain Duboc, published as `@blckdvc/homebridge-tahoma`.
+> It is not the original plugin and is not maintained by its author.
+>
+> Changes compared to `homebridge-tahoma` 2.2.64:
+> - No more characteristic and accessory-name warnings under Homebridge 2
+> - Settings form no longer fails config validation because of an empty "Device specific config" row
+> - Node.js 26 declared as supported
+> - Includes the upstream pull requests that were open in December 2026: #572 (capped reconnect delay), #581 (`openCloseOnly` for RTS roller shutters), #582 (fallback for unknown device types), #583 (Atlantic Pass APC zone capabilities)
+>
+> Uninstall `homebridge-tahoma` before installing this package: both register the same `Tahoma` platform. Your existing configuration stays valid.
 
 Homebridge plugin supporting Overkiz based platforms :
 
@@ -17,7 +28,7 @@ Homebridge plugin supporting Overkiz based platforms :
 # Installation
 
 1. Install homebridge using: `npm install -g homebridge`
-2. Install this plugin using: `npm install -g homebridge-tahoma`
+2. Install this plugin using: `npm install -g @blckdvc/homebridge-tahoma`
 3. Update your configuration file. See bellow for a sample.
 
 # Configuration
