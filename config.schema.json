@@ -4,11 +4,16 @@
   "singular": false,
   "schema": {
     "type": "object",
+    "required": [
+      "name",
+      "service",
+      "user",
+      "password"
+    ],
     "properties": {
       "name": {
         "title": "Name",
         "type": "string",
-        "required": true,
         "default": "TaHoma"
       },
       "service": {
@@ -64,19 +69,16 @@
               "flexom"
             ]
           }
-        ],
-        "required": true
+        ]
       },
       "user": {
         "title": "User",
         "type": "string",
-        "required": true,
         "description": "Your username for selected service (email, gateway Pin or IP)"
       },
       "password": {
         "title": "Password",
         "type": "string",
-        "required": true,
         "description": "Your password/token for selected service"
       },
       "pollingPeriod": {
