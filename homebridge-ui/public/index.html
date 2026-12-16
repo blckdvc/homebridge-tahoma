@@ -1,0 +1,236 @@
+<style>
+  .tahoma-gateway { cursor: default; }
+  .tahoma-muted { opacity: .7; font-size: .875em; }
+</style>
+
+<div id="tahoma-ui" style="display:none">
+  <ul class="nav nav-tabs mb-3" id="tahoma-tabs"></ul>
+
+  <div class="card mb-3" id="tahoma-discovery">
+    <div class="card-body">
+      <h5 class="card-title" data-t="discoveryTitle"></h5>
+      <p class="card-text tahoma-muted" data-t="discoveryHelp"></p>
+      <button type="button" class="btn btn-primary" id="tahoma-discover" data-t="discover"></button>
+      <button type="button" class="btn btn-secondary" id="tahoma-test" data-t="test"></button>
+      <div id="tahoma-gateways" class="list-group mt-3"></div>
+      <div id="tahoma-result" class="mt-3"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(async () => {
+  const TEXTS = {
+    en: {
+      discoveryTitle: 'Find my TaHoma box (local API)',
+      discoveryHelp: 'Searches your network for Somfy gateways. The local API needs developer mode to be activated on the box and a token; only the PIN/IP is filled in for you.',
+      discover: 'Search the network',
+      test: 'Test connection',
+      searching: 'Searching…',
+      none: 'No gateway found. Check that Homebridge and the box are on the same network.',
+      use: 'Use this box',
+      devModeOn: 'developer mode active',
+      devModeOff: 'developer mode not active',
+      firmware: 'firmware',
+      used: 'Box selected. Enter its token in the Password field, then save.',
+      testing: 'Testing…',
+      testOk: (r) => `Connected to ${r.host}: ${r.devices} device(s) found.`,
+      testNeedsLocal: 'The connection test is only available for the Local API service.',
+      testNeedsFields: 'Fill in the gateway PIN/IP (User) and the token (Password) first.',
+      add: '+ Add',
+      remove: 'Remove this configuration',
+      unnamed: 'TaHoma',
+    },
+    fr: {
+      discoveryTitle: 'Trouver ma box TaHoma (API locale)',
+      discoveryHelp: 'Recherche les box Somfy sur votre réseau. L’API locale nécessite le mode développeur activé sur la box et un jeton ; seul le PIN/IP est rempli pour vous.',
+      discover: 'Rechercher sur le réseau',
+      test: 'Tester la connexion',
+      searching: 'Recherche…',
+      none: 'Aucune box trouvée. Vérifiez que Homebridge et la box sont sur le même réseau.',
+      use: 'Utiliser cette box',
+      devModeOn: 'mode développeur actif',
+      devModeOff: 'mode développeur inactif',
+      firmware: 'firmware',
+      used: 'Box sélectionnée. Saisissez son jeton dans le champ Password, puis enregistrez.',
+      testing: 'Test…',
+      testOk: (r) => `Connecté à ${r.host} : ${r.devices} équipement(s) trouvé(s).`,
+      testNeedsLocal: 'Le test de connexion n’est disponible que pour le service API locale.',
+      testNeedsFields: 'Renseignez d’abord le PIN/IP de la box (User) et le jeton (Password).',
+      add: '+ Ajouter',
+      remove: 'Supprimer cette configuration',
+      unnamed: 'TaHoma',
+    },
+  };
+
+  let lang = 'en';
+  try {
+    lang = String(await homebridge.i18nCurrentLang()).slice(0, 2);
+  } catch { /* keep english */ }
+  const T = TEXTS[lang] || TEXTS.en;
+  document.querySelectorAll('[data-t]').forEach((el) => el.textContent = T[el.dataset.t]);
+
+  const PLATFORM = 'Tahoma';
+  const pluginSchema = await homebridge.getPluginConfigSchema();
+  const schemaKeys = Object.keys(pluginSchema.schema?.properties || {});
+
+  let blocks = await homebridge.getPluginConfig();
+  if (!Array.isArray(blocks) || blocks.length === 0) {
+    blocks = [{ platform: PLATFORM, name: 'TaHoma' }];
+    await homebridge.updatePluginConfig(blocks);
+  }
+  let current = 0;
+  let form = null;
+
+  const tabs = document.getElementById('tahoma-tabs');
+  const gatewaysEl = document.getElementById('tahoma-gateways');
+  const resultEl = document.getElementById('tahoma-result');
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function showResult(kind, text) {
+    resultEl.replaceChildren(text ? el('div', 'alert alert-' + kind + ' mb-0', text) : '');
+  }
+
+  function renderTabs() {
+    tabs.replaceChildren();
+    blocks.forEach((block, index) => {
+      const li = el('li', 'nav-item');
+      const a = el('a', 'nav-link' + (index === current ? ' active' : ''), block.name || T.unnamed);
+      a.href = '#';
+      a.addEventListener('click', (event) => { event.preventDefault(); select(index); });
+      li.append(a);
+      tabs.append(li);
+    });
+    const addLi = el('li', 'nav-item');
+    const add = el('a', 'nav-link', T.add);
+    add.href = '#';
+    add.addEventListener('click', async (event) => {
+      event.preventDefault();
+      blocks.push({ platform: PLATFORM, name: 'TaHoma ' + (blocks.length + 1) });
+      await homebridge.updatePluginConfig(blocks);
+      select(blocks.length - 1);
+    });
+    addLi.append(add);
+    tabs.append(addLi);
+    if (blocks.length > 1) {
+      const removeLi = el('li', 'nav-item ms-auto');
+      const remove = el('a', 'nav-link text-danger', T.remove);
+      remove.href = '#';
+      remove.addEventListener('click', async (event) => {
+        event.preventDefault();
+        blocks.splice(current, 1);
+        await homebridge.updatePluginConfig(blocks);
+        select(Math.max(0, current - 1));
+      });
+      removeLi.append(remove);
+      tabs.append(removeLi);
+    }
+  }
+
+  // The form only knows the fields of the schema: keep everything else (platform, _bridge, ...).
+  function mergeFormData(previous, data) {
+    const merged = {};
+    Object.keys(previous).filter((key) => !schemaKeys.includes(key)).forEach((key) => merged[key] = previous[key]);
+    Object.assign(merged, data);
+    merged.platform = PLATFORM;
+    return merged;
+  }
+
+  function updateDiscoveryPanel() {
+    const service = blocks[current].service;
+    document.getElementById('tahoma-discovery').style.display = (!service || service === 'local') ? '' : 'none';
+  }
+
+  function showForm() {
+    updateDiscoveryPanel();
+    if (form) {
+      form.end();
+    }
+    form = homebridge.createForm({ schema: pluginSchema.schema, layout: pluginSchema.layout, form: pluginSchema.form }, blocks[current]);
+    form.onChange(async (data) => {
+      const nameChanged = data.name !== blocks[current].name;
+      blocks[current] = mergeFormData(blocks[current], data);
+      await homebridge.updatePluginConfig(blocks);
+      updateDiscoveryPanel();
+      if (nameChanged) {
+        renderTabs();
+      }
+    });
+  }
+
+  function select(index) {
+    current = index;
+    gatewaysEl.replaceChildren();
+    showResult();
+    renderTabs();
+    showForm();
+  }
+
+  async function useGateway(gateway) {
+    blocks[current] = Object.assign({}, blocks[current], { service: 'local', user: gateway.pin || gateway.ip });
+    await homebridge.updatePluginConfig(blocks);
+    showForm();
+    showResult('info', T.used);
+  }
+
+  document.getElementById('tahoma-discover').addEventListener('click', async () => {
+    showResult();
+    gatewaysEl.replaceChildren(el('div', 'list-group-item tahoma-muted', T.searching));
+    homebridge.showSpinner();
+    try {
+      const gateways = await homebridge.request('/discover', { timeoutMs: 4000 });
+      gatewaysEl.replaceChildren();
+      if (!gateways.length) {
+        showResult('warning', T.none);
+      }
+      gateways.forEach((gateway) => {
+        const item = el('div', 'list-group-item d-flex justify-content-between align-items-center tahoma-gateway');
+        const info = el('div');
+        info.append(el('div', 'fw-bold', gateway.pin || gateway.name));
+        const details = [gateway.ip, gateway.developerMode ? T.devModeOn : T.devModeOff];
+        if (gateway.firmware) details.push(T.firmware + ' ' + gateway.firmware);
+        info.append(el('div', 'tahoma-muted', details.filter(Boolean).join(' · ')));
+        const button = el('button', 'btn btn-sm btn-primary', T.use);
+        button.type = 'button';
+        button.addEventListener('click', () => useGateway(gateway));
+        item.append(info, button);
+        gatewaysEl.append(item);
+      });
+    } catch (error) {
+      gatewaysEl.replaceChildren();
+      showResult('danger', error.message || String(error));
+    } finally {
+      homebridge.hideSpinner();
+    }
+  });
+
+  document.getElementById('tahoma-test').addEventListener('click', async () => {
+    const block = blocks[current];
+    if (block.service !== 'local') {
+      return showResult('warning', T.testNeedsLocal);
+    }
+    if (!block.user || !block.password) {
+      return showResult('warning', T.testNeedsFields);
+    }
+    showResult('info', T.testing);
+    homebridge.showSpinner();
+    try {
+      const result = await homebridge.request('/test', { user: block.user, password: block.password });
+      showResult('success', T.testOk(result));
+    } catch (error) {
+      showResult('danger', error.message || String(error));
+    } finally {
+      homebridge.hideSpinner();
+    }
+  });
+
+  document.getElementById('tahoma-ui').style.display = '';
+  select(0);
+})();
+</script>

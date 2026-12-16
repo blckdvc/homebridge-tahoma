@@ -7,6 +7,7 @@
 > - No more characteristic and accessory-name warnings under Homebridge 2
 > - Settings form no longer fails config validation because of an empty "Device specific config" row
 > - Node.js 26 declared as supported
+> - Gateway discovery and connection test in the settings page (local API)
 > - Includes the upstream pull requests that were open in December 2026: #572 (capped reconnect delay), #581 (`openCloseOnly` for RTS roller shutters), #582 (fallback for unknown device types), #583 (Atlantic Pass APC zone capabilities)
 >
 > Uninstall `homebridge-tahoma` before installing this package: both register the same `Tahoma` platform. Your existing configuration stays valid.
@@ -85,6 +86,14 @@ The current way to active the developer mode on your gateway is to described in 
 5. Configure the plugin service to Local API: `"service":"local"` with PIN of your gateway as `user` and the generated token as `password`.
 
 Note you do not need to use the online API credentials service anymore as you'll be given the token right away in the app.
+
+#### Finding your gateway from the settings page
+The plugin settings in the Homebridge UI include a **Find my TaHoma box** panel (shown when the service is Local API):
+
+- **Search the network** lists the Somfy gateways announced on your local network, with their PIN, IP address and whether developer mode is active. **Use this box** fills in the service and the gateway PIN for you; you still need to enter the token.
+- **Test connection** checks the PIN/IP and token against the gateway and reports how many devices it exposes. The token is only sent to the gateway itself.
+
+Homebridge must be on the same network as the gateway. The idea comes from [homebridge-somfy-tahoma](https://github.com/nikkow/homebridge-somfy-tahoma) by Nicolas Nunge.
 
 #### Older approach
 *Please note the Activate developer mode button in My Account appears to be not available anymore as of 08/2026 and the developer.somfy.com domain does not exist either.*

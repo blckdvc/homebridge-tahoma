@@ -1,6 +1,7 @@
 {
   "pluginAlias": "Tahoma",
   "pluginType": "platform",
+  "customUi": true,
   "singular": false,
   "schema": {
     "type": "object",

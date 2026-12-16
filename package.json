@@ -2,7 +2,7 @@
   "name": "@blckdvc/homebridge-tahoma",
   "displayName": "Homebridge TaHoma (blckdvc fork)",
   "type": "module",
-  "version": "2.3.2",
+  "version": "2.4.0",
   "description": "Homebridge 2 ready fork of homebridge-tahoma for TaHoma and Cozytouch services (Somfy, Atlantic, Thermor, Sauter)",
   "author": "Romain DUBOC <dubocr@gmail.com>",
   "license": "Apache-2.0",
@@ -36,6 +36,8 @@
   ],
   "homepage": "https://github.com/blckdvc/homebridge-tahoma#readme",
   "dependencies": {
+    "@homebridge/plugin-ui-utils": "^2.3.1",
+    "bonjour": "^3.5.1",
     "moment": "^2.30.1",
     "overkiz-client": "^1.0.23"
   },
