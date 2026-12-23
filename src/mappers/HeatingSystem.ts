@@ -1,6 +1,6 @@
 import { Characteristics, Services } from '../Platform.js';
 import { Characteristic, Service } from 'homebridge';
-import { Command, ExecutionState } from 'overkiz-client';
+import { Command, ExecutionState } from '../overkiz-client/index.js';
 import Mapper from '../Mapper.js';
 import { EcoCharacteristic, ProgCharacteristic, TotalConsumptionCharacteristic } from '../CustomCharacteristics.js';
 
@@ -149,7 +149,8 @@ export default class HeatingSystem extends Mapper {
 
     protected sendProgCommands() {
         if (this.targetState?.value !== Characteristics.TargetHeatingCoolingState.OFF) {
-            this.executeCommands(this.getProgCommands());
+            this.executeCommands(this.getProgCommands())
+                .catch(() => this.error('Unable to apply program'));
         }
     }
 

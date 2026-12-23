@@ -1,4 +1,4 @@
-import { Command } from 'overkiz-client';
+import { Command } from '../overkiz-client/index.js';
 import HeatingSystem from './HeatingSystem.js';
 
 export default class ExteriorHeatingSystem extends HeatingSystem {

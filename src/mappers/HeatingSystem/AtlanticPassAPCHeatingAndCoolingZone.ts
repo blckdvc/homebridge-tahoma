@@ -1,5 +1,5 @@
 import { Characteristics } from '../../Platform.js';
-import { Command } from 'overkiz-client';
+import { Command } from '../../overkiz-client/index.js';
 import HeatingSystem from '../HeatingSystem.js';
 
 export default class AtlanticPassAPCHeatingAndCoolingZone extends HeatingSystem {
@@ -173,14 +173,16 @@ export default class AtlanticPassAPCHeatingAndCoolingZone extends HeatingSystem 
                 new Command('refreshTargetTemperature'),
                 new Command('refreshPassAPCHeatingProfile'),
             ];
-            this.executeCommands(commands);
+            this.executeCommands(commands)
+                .catch(() => this.error('Unable to refresh states'));
         }, 30 * 1000);
     }
 
     private launchRefreshTemperature() {
         clearTimeout(this.refreshStatesTimeout);
         this.refreshStatesTimeout = setTimeout(() => {
-            this.executeCommands(new Command('refreshTargetTemperature'));
+            this.executeCommands(new Command('refreshTargetTemperature'))
+                .catch(() => this.error('Unable to refresh target temperature'));
         }, 30 * 1000);
     }
 }

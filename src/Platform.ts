@@ -1,7 +1,7 @@
 import { API, Characteristic, DynamicPlatformPlugin, Logger, PlatformAccessory, PlatformConfig, Service } from 'homebridge';
 
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
-import { Client, Execution, Action, Device } from 'overkiz-client';
+import { Client, Execution, Action, Device } from './overkiz-client/index.js';
 import Mapper from './Mapper.js';
 import SceneMapper from './SceneMapper.js';
 import { CustomCharacteristics } from './CustomCharacteristics.js';
@@ -30,6 +30,21 @@ export function sanitizeName(name: string): string {
 }
 
 /**
+ * Scenes never set the accessory information, whereas devices always set their manufacturer
+ */
+function isScene(accessory: PlatformAccessory): boolean {
+    return accessory.getService(Services.AccessoryInformation)
+        ?.getCharacteristic(Characteristics.Manufacturer).value === 'Default-Manufacturer';
+}
+
+/**
+ * Less than half of the known accessories were received
+ */
+function isMostlyEmpty(received: number, known: number): boolean {
+    return received * 2 < known;
+}
+
+/**
  * HomebridgePlatform
  * This class is the main constructor for your plugin, this is where you should
  * parse the user config and discover/register accessories with Homebridge.
@@ -37,6 +52,8 @@ export function sanitizeName(name: string): string {
 export class Platform implements DynamicPlatformPlugin {
     // this is used to track restored cached accessories
     private readonly accessories: PlatformAccessory[] = [];
+    // accessories known before this start, to detect an incomplete answer from the gateway
+    private restored: PlatformAccessory[] = [];
     public readonly client: Client;
     public devices: Array<Device> = [];
 
@@ -53,9 +70,6 @@ export class Platform implements DynamicPlatformPlugin {
         Characteristics = this.api.hap.Characteristic;
         new CustomCharacteristics(this.api.hap);
         this.log.debug('Finished initializing platform:', this.config.name);
-
-        process.on('unhandledRejection', (error: any) => this.log.error(error));
-        process.on('uncaughtException', (error: any) => this.log.error(error));
 
         this.exclude = config.exclude || [];
         this.exclude.push('Pod', 'ConfigurationComponent', 'NetworkComponent', 'ProtocolGateway', 'ConsumptionSensor',
@@ -84,6 +98,7 @@ export class Platform implements DynamicPlatformPlugin {
         // to start discovery of new accessories.
         this.api.on('didFinishLaunching', () => {
             log.debug('Executed didFinishLaunching callback');
+            this.restored = [...this.accessories];
             // run the method to discover / register your devices as accessories
             this.discoverDevices();
             if (this.config['service'] !== 'local') {
@@ -118,6 +133,14 @@ export class Platform implements DynamicPlatformPlugin {
         }
     }
 
+    private isExcluded(device: Device): boolean {
+        return this.exclude.includes(device.definition.uiClass) ||
+            this.exclude.includes(device.definition.widgetName) ||
+            this.exclude.includes(device.controllableName) ||
+            this.exclude.includes(device.label) ||
+            this.exclude.includes(device.protocol);
+    }
+
     /**
      * This is an example method showing how to register discovered accessories.
      * Accessories must only be registered once, previously created accessories
@@ -126,22 +149,29 @@ export class Platform implements DynamicPlatformPlugin {
     async discoverDevices() {
         try {
             const uuids = Array<string>();
+            const excluded = Array<string>();
+            let scenesCount = 0;
             const devices = await this.client.getDevices();
             this.devices = devices;
             this.log.debug(devices.length + ' devices discovered');
 
-            // loop over the discovered devices and register each one if it has not already been registered
-            for (const device of devices) {
-                if (
-                    this.exclude.includes(device.definition.uiClass) ||
-                    this.exclude.includes(device.definition.widgetName) ||
-                    this.exclude.includes(device.controllableName) ||
-                    this.exclude.includes(device.label) ||
-                    this.exclude.includes(device.protocol)
-                ) {
-                    continue;
+            const supportedDevices = devices.filter((device) => {
+                if (this.isExcluded(device)) {
+                    excluded.push(device.uuid);
+                    return false;
                 }
+                return true;
+            });
 
+            // Accessories excluded in the configuration are expected to disappear, the others are not
+            const expectedDevices = this.restored.filter((accessory) => !isScene(accessory) && !excluded.includes(accessory.UUID));
+            if (supportedDevices.length === 0 && expectedDevices.length > 0) {
+                // Most likely a gateway still starting or a service outage: keep everything and retry later
+                throw new Error('No device received, ' + expectedDevices.length + ' known accessories are kept');
+            }
+
+            // loop over the discovered devices and register each one if it has not already been registered
+            for (const device of supportedDevices) {
                 // see if an accessory with the same uuid has already been registered and restored from
                 // the cached devices we stored in the `configureAccessory` method above
                 let accessory = this.accessories.find(accessory => accessory.UUID === device.uuid);
@@ -195,6 +225,7 @@ export class Platform implements DynamicPlatformPlugin {
 
                 for (const actionGroup of actionGroups) {
                     if (this.exclude.includes(actionGroup.label) || actionGroup.label.startsWith('internal:') || actionGroup.label === '') {
+                        excluded.push(actionGroup.oid);
                         continue;
                     }
 
@@ -212,11 +243,28 @@ export class Platform implements DynamicPlatformPlugin {
 
                     new SceneMapper(this, accessory, actionGroup);
                     uuids.push(actionGroup.oid);
+                    scenesCount++;
                 }
             }
 
             const deleted = this.accessories.filter((accessory) => !uuids.includes(accessory.UUID));
-            this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, deleted);
+            const expectedScenes = this.exposeScenarios
+                ? this.restored.filter((accessory) => isScene(accessory) && !excluded.includes(accessory.UUID))
+                : [];
+            if (
+                isMostlyEmpty(supportedDevices.length, expectedDevices.length) ||
+                isMostlyEmpty(scenesCount, expectedScenes.length)
+            ) {
+                this.log.warn(`Received ${supportedDevices.length} devices and ${scenesCount} scenes, but ` +
+                    `${expectedDevices.length} devices and ${expectedScenes.length} scenes were known. ` +
+                    'The list looks incomplete: no accessory is removed.');
+                deleted.forEach((accessory) => this.log.warn('  Kept:', accessory.displayName));
+                this.log.warn('Restart Homebridge once the gateway is fully available. If these accessories no longer exist, ' +
+                    'remove them from the Homebridge UI (cached accessories).');
+            } else if (deleted.length > 0) {
+                deleted.forEach((accessory) => this.log.info('Remove accessory:', accessory.displayName));
+                this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, deleted);
+            }
             this.retryDelay = DEFAULT_RETRY_DELAY;
         } catch (error: any) {
             this.log.error(error);

@@ -1,5 +1,5 @@
 import { Characteristics } from '../../Platform.js';
-import { Command } from 'overkiz-client';
+import { Command } from '../../overkiz-client/index.js';
 import Alarm from '../Alarm.js';
 
 export default class TSKAlarmController extends Alarm {

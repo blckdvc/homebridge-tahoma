@@ -8,6 +8,9 @@
 > - Settings form no longer fails config validation because of an empty "Device specific config" row
 > - Node.js 26 declared as supported
 > - Gateway discovery and connection test in the settings page (local API)
+> - Recovers by itself when the first login fails or when the session is rejected (uses a [modified copy](src/overkiz-client/README.md) of `overkiz-client`)
+> - Accessories are kept when the gateway returns an empty or mostly empty device list
+> - No more process-wide error handlers
 > - Includes the upstream pull requests that were open in December 2026: #572 (capped reconnect delay), #581 (`openCloseOnly` for RTS roller shutters), #582 (fallback for unknown device types), #583 (Atlantic Pass APC zone capabilities)
 >
 > Uninstall `homebridge-tahoma` before installing this package: both register the same `Tahoma` platform. Your existing configuration stays valid.
