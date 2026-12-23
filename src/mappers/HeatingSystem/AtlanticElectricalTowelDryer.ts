@@ -1,6 +1,6 @@
 import { Characteristics, Services } from '../../Platform.js';
 import { Characteristic } from 'homebridge';
-import { Command, ExecutionState } from 'overkiz-client';
+import { Command, ExecutionState } from '../../overkiz-client/index.js';
 import HeatingSystem from '../HeatingSystem.js';
 
 export default class AtlanticElectricalTowelDryer extends HeatingSystem {

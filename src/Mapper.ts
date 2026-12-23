@@ -1,6 +1,6 @@
 import { Characteristics, Services } from './Platform.js';
 import { Characteristic, CharacteristicProps, CharacteristicValue, HAPStatus, Logger, PlatformAccessory, Service } from 'homebridge';
-import { Device, State, Command, Action, ExecutionState } from 'overkiz-client';
+import { Device, State, Command, Action, ExecutionState } from './overkiz-client/index.js';
 import { Platform, sanitizeName } from './Platform.js';
 import { GREY } from './colors.js';
 
@@ -60,12 +60,12 @@ export default abstract class Mapper {
         if (!this.stateless) {
             // Init and register states changes
             this.onStatesChanged(this.device.states, true);
-            this.device.on('states', states => this.onStatesChanged(states));
+            this.device.on('states', states => this.safeStatesChanged(states));
 
             // Init and register sensors states changes
             this.device.sensors.forEach((sensor) => {
                 this.onStatesChanged(sensor.states, true);
-                sensor.on('states', states => this.onStatesChanged(states));
+                sensor.on('states', states => this.safeStatesChanged(states));
             });
         }
 
@@ -158,7 +158,11 @@ export default abstract class Mapper {
         }
         this.postponeTimer = setTimeout(() => {
             this.postponeTimer = null;
-            task.bind(this, ...args)();
+            try {
+                task.bind(this, ...args)();
+            } catch (error) {
+                this.error('Unable to update states:', error);
+            }
         }, 500);
     }
 
@@ -275,6 +279,17 @@ export default abstract class Mapper {
                 this.onStateChanged(state.name, state.value);
             }
         });
+    }
+
+    /**
+     * Updates are emitted from a timer: an error thrown there would stop Homebridge
+     */
+    private safeStatesChanged(states: Array<State>) {
+        try {
+            this.onStatesChanged(states);
+        } catch (error) {
+            this.error('Unable to update states:', error);
+        }
     }
 
     // OLD

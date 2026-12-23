@@ -1,6 +1,6 @@
 import { Characteristics, Services } from '../Platform.js';
 import { Characteristic, Service } from 'homebridge';
-import { Command, ExecutionState } from 'overkiz-client';
+import { Command, ExecutionState } from '../overkiz-client/index.js';
 import Mapper from '../Mapper.js';
 import { MyPositionCharacteristic } from '../CustomCharacteristics.js';
 
@@ -117,7 +117,8 @@ export default class RollerShutter extends Mapper {
                         this.cancelTimeout = setTimeout(() => {
                             this.cancelTimeout = null;
                             if (this.isIdle) {
-                                this.executeCommands(new Command('stop'), true);
+                                this.executeCommands(new Command('stop'), true)
+                                    .catch(() => this.error('Unable to stop movement'));
                             } else {
                                 this.cancelExecution().catch(this.error.bind(this));
                             }
@@ -138,7 +139,8 @@ export default class RollerShutter extends Mapper {
                         this.obstructionDetected?.updateValue(false);
                     }
                     if (this.blindsOnRollerShutter && value < 98) {
-                        this.executeCommands(new Command('setClosure', value + 2));
+                        this.executeCommands(new Command('setClosure', value + 2))
+                            .catch(() => this.error('Unable to adjust blinds position'));
                     }
                     break;
                 case ExecutionState.FAILED:

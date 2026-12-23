@@ -1,4 +1,4 @@
-import { Command } from 'overkiz-client';
+import { Command } from '../../overkiz-client/index.js';
 import RollerShutter from '../RollerShutter.js';
 
 export default class RTSGeneric extends RollerShutter {
