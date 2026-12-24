@@ -202,5 +202,3 @@ Full configuration example:
 # Contribute
 
 You are welcome to contribute to this plugin development by opening an issue in case of unexpected behaviour or unsupported device.
-
-I do not expect any reward concerning this plugin, however, some users ask me for a [![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=L4X489MG7FUCN) button as sign of contribution. Feel free to use it.
