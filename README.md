@@ -1,5 +1,7 @@
 # Overkiz (Somfy) - Homebridge-TaHoma (blckdvc fork)
 
+[![verified-by-homebridge](https://img.shields.io/badge/homebridge-verified-blueviolet?color=%23491F59&style=for-the-badge&logoColor=%23FFFFFF&logo=homebridge)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
+
 > **This is a fork** of [dubocr/homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) by Romain Duboc, published as `@blckdvc/homebridge-tahoma`.
 > It is not the original plugin and is not maintained by its author.
 >
